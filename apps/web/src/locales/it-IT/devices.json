@@ -570,7 +570,8 @@
     "restartAgent": "Riavvia agente",
     "runVendorUpdates": "Esegui aggiornamenti del produttore",
     "runVendorUpdatesHint": "Esegue lo strumento di aggiornamento del produttore su questo dispositivo.",
-    "runVendorUpdatesAgentUpgradeRequired": "Aggiornamento dell'agente necessario: gli aggiornamenti del produttore richiedono l'agente {{version}} o successivo"
+    "runVendorUpdatesAgentUpgradeRequired": "Aggiornamento dell'agente necessario: gli aggiornamenti del produttore richiedono l'agente {{version}} o successivo",
+    "runFlow": "Esegui flusso"
   },
   "deviceActivityFeed": {
     "activity": "Attività",

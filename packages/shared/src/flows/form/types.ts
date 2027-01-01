@@ -74,13 +74,14 @@ export interface FlowFormValues {
 }
 
 /**
- * Whether `{{trigger.device.id}}` names a device on every run the triggers can
- * start: only an event names one. With a schedule or a webhook in the list (or
- * no trigger, on demand only) runs from those would target no device, so the
- * form offers the triggering device only when every trigger is an event.
+ * Whether `{{trigger.device.id}}` names a device on every run of the flow. An
+ * event names one, and so does a run started by hand (#16097), which asks for
+ * the device before it starts. So the form offers the triggering device when
+ * every trigger is an event, or when there is no trigger at all. Runs from a
+ * schedule or a webhook would target no device.
  */
 export function triggersAllowTriggerDevice(triggers: readonly FlowFormTrigger[]): boolean {
-  return triggers.length > 0 && triggers.every((t) => t.kind === 'event');
+  return triggers.every((t) => t.kind === 'event');
 }
 
 /** A script or alert action runs on devices; a notify action does not. */

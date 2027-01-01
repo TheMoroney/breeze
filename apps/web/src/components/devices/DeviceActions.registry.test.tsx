@@ -256,6 +256,7 @@ describe('the record page\'s own actions', () => {
     ['restart-agent', ['devices:recover_agent'], undefined],
     ['move-org', ['devices:write', 'organizations:write'], undefined],
     ['force-reboot', ['devices:execute'], 'Device is offline'],
+    ['run-flow', ['automations:write'], undefined],
   ] as const)('%s: each has the permission and the block reason it has today', (id, needs, offlineReason) => {
     const has = (grants: readonly string[]) => recordOnly((r, a) => grants.includes(`${r}:${a}`)).has(id);
     expect(has(needs)).toBe(true);

@@ -253,7 +253,18 @@
     "delegationScopeRestricted": "Il tuo accesso è limitato ad alcuni siti, quindi non puoi eseguire, interrompere né disattivare un flusso che opera sull’intera organizzazione.",
     "interactiveUserRequired": "Solo una persona con accesso effettuato può avviare un’esecuzione manuale. Accedi all’app web e riprova.",
     "orgForbidden": "Non hai accesso a questa organizzazione.",
-    "notManual": "Questo flusso non si esegue manualmente. Parte dal suo trigger."
+    "notManual": "Questo flusso non si esegue manualmente. Parte dal suo trigger.",
+    "device": "Dispositivo",
+    "deviceSearch": "Cerca dispositivi per nome",
+    "selectDevice": "Seleziona un dispositivo",
+    "deviceRequired": "Scegli il dispositivo su cui eseguire questo flusso.",
+    "deviceNotFound": "Il dispositivo non è in questa organizzazione o non hai accesso.",
+    "deviceNotSupported": "Questo flusso non viene eseguito su un dispositivo scelto.",
+    "triggerFieldsUnavailable": "Questo flusso legge dati di un evento che un’esecuzione manuale non ha, quindi non può essere avviato manualmente.",
+    "devicesFailed": "Impossibile caricare i dispositivi.",
+    "flowsLoading": "Caricamento dei flussi…",
+    "flowsFailed": "Impossibile caricare i flussi.",
+    "noDeviceFlows": "Nessun flusso manuale abilitato usa il dispositivo di attivazione."
   },
   "runs": {
     "empty": "Ancora nessuna esecuzione.",

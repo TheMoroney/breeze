@@ -253,7 +253,18 @@
     "delegationScopeRestricted": "Ihr Zugriff ist auf einzelne Standorte beschränkt. Deshalb können Sie keinen Flow starten, stoppen oder deaktivieren, der für die gesamte Organisation läuft.",
     "interactiveUserRequired": "Nur angemeldete Personen können einen manuellen Lauf starten. Melden Sie sich in der Web-App an und versuchen Sie es erneut.",
     "orgForbidden": "Sie haben keinen Zugriff auf diese Organisation.",
-    "notManual": "Dieser Flow wird nicht manuell gestartet. Er läuft über seinen Auslöser."
+    "notManual": "Dieser Flow wird nicht manuell gestartet. Er läuft über seinen Auslöser.",
+    "device": "Gerät",
+    "deviceSearch": "Geräte nach Namen suchen",
+    "selectDevice": "Gerät auswählen",
+    "deviceRequired": "Wählen Sie das Gerät, auf dem dieser Ablauf ausgeführt werden soll.",
+    "deviceNotFound": "Dieses Gerät gehört nicht zu dieser Organisation, oder Sie haben keinen Zugriff darauf.",
+    "deviceNotSupported": "Dieser Ablauf wird nicht auf einem ausgewählten Gerät ausgeführt.",
+    "triggerFieldsUnavailable": "Dieser Ablauf liest Ereignisdaten, die ein manueller Lauf nicht hat, und kann daher nicht von Hand gestartet werden.",
+    "devicesFailed": "Geräte konnten nicht geladen werden.",
+    "flowsLoading": "Abläufe werden geladen…",
+    "flowsFailed": "Abläufe konnten nicht geladen werden.",
+    "noDeviceFlows": "Kein aktivierter manueller Ablauf verwendet das auslösende Gerät."
   },
   "runs": {
     "empty": "Noch keine Ausführungen.",

@@ -570,7 +570,8 @@
     "restartAgent": "Restart agent",
     "runVendorUpdates": "Run vendor updates",
     "runVendorUpdatesHint": "Run the manufacturer's update tool on this device.",
-    "runVendorUpdatesAgentUpgradeRequired": "Agent upgrade required: vendor updates need agent {{version}} or later"
+    "runVendorUpdatesAgentUpgradeRequired": "Agent upgrade required: vendor updates need agent {{version}} or later",
+    "runFlow": "Run flow"
   },
   "deviceActivityFeed": {
     "activity": "Activity",

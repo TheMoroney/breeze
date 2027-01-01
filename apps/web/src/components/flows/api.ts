@@ -259,6 +259,10 @@ const RUN_INLINE_CODES = new Set([
   'org_forbidden',
   'not_manual',
   'flow_not_found',
+  'device_required',
+  'device_not_found',
+  'device_not_supported',
+  'trigger_fields_unavailable',
   'MFA_REQUIRED',
 ]);
 

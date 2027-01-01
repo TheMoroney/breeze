@@ -253,7 +253,18 @@
     "delegationScopeRestricted": "Your access is limited to some sites, so you cannot run, stop or disable a flow that works across the whole organization.",
     "interactiveUserRequired": "Only a signed-in person can start a manual run. Sign in to the web app and try again.",
     "orgForbidden": "You do not have access to that organization.",
-    "notManual": "This flow does not run manually. It starts from its trigger."
+    "notManual": "This flow does not run manually. It starts from its trigger.",
+    "device": "Device",
+    "deviceSearch": "Search devices by name",
+    "selectDevice": "Select a device",
+    "deviceRequired": "Choose the device to run this flow on.",
+    "deviceNotFound": "That device is not in this organization, or you do not have access to it.",
+    "deviceNotSupported": "This flow does not run on a chosen device.",
+    "triggerFieldsUnavailable": "This flow reads event data that a manual run does not have, so it cannot be started by hand.",
+    "devicesFailed": "Devices could not be loaded.",
+    "flowsLoading": "Loading flows…",
+    "flowsFailed": "Flows could not be loaded.",
+    "noDeviceFlows": "No enabled manual flow uses the triggering device."
   },
   "runs": {
     "empty": "No runs yet.",

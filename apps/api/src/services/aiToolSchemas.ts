@@ -2192,6 +2192,7 @@ export const toolInputSchemas: Record<string, z.ZodType> = {
     flowId: uuid,
     orgId: uuid.optional(),
     inputs: z.record(z.string(), z.unknown()).optional(),
+    deviceId: uuid.optional(),
     idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).optional(),
   }),
   list_flow_runs: z.object({

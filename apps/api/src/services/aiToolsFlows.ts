@@ -234,6 +234,7 @@ export function registerFlowTools(aiTools: Map<string, AiTool>): void {
           orgId: { type: 'string', description: 'Target organization UUID; required for a partner-wide flow.' },
           inputs: { type: 'object', description: 'Values for the flow inputs, by name.' },
           idempotencyKey: { type: 'string', description: 'Optional key; the same key returns the same run.' },
+          deviceId: { type: 'string', description: 'Device UUID for a flow that acts on the triggering device.' },
         },
         required: ['flowId'],
       },
@@ -256,7 +257,7 @@ export function registerFlowTools(aiTools: Map<string, AiTool>): void {
       const result = await startManualRun(
         auth,
         flowId,
-        { orgId: str(input.orgId), inputs: recordOf(input.inputs), idempotencyKey: str(input.idempotencyKey) },
+        { orgId: str(input.orgId), inputs: recordOf(input.inputs), deviceId: str(input.deviceId), idempotencyKey: str(input.idempotencyKey) },
         'ai_tool',
         chatSessionId,
         ...(pin ? [{ expectedPublicationSeq: pin.publicationSeq }] as const : []),

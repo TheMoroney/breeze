@@ -1,5 +1,5 @@
 import { startChatDeviceFrom, useCanStartChat, useStartChat, START_CHAT_ACTION_ID } from "./startChat/useStartChat";
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePermissions } from "../../lib/permissions";
 import { ChevronDown, MoreHorizontal, Power, Wrench } from "lucide-react";
 import type { OemLane } from "@breeze/shared";
@@ -28,6 +28,7 @@ import {
 } from "./list/deviceActions";
 import { DEVICE_RECORD_ONLY_ACTION_IDS, type DeviceRecordFacts } from "./list/deviceRecordActions";
 import { deviceMenuItems, POWER_IDS } from "./deviceRecordMenu";
+
 import { MenuSlot } from "./MenuSlot";
 import { LOCK_OFFLINE_WAIT_MINUTES } from "./lockEligibility";
 import { REBOOT_QUESTION, rebootTiming } from "./rebootQuestion";
@@ -41,6 +42,9 @@ import { deviceLabelWithHostname } from "@/lib/deviceDisplayLabel";
 import { watchForNextStep, type NextStepWatch } from "./nextStep";
 import { useTranslation } from "react-i18next";
 import "../../lib/i18n";
+
+// Loaded when asked for: the Flows code is not part of the device page until then.
+const RunFlowOnDeviceDialog = lazy(() => import("../flows/RunFlowOnDeviceDialog").then((m) => ({ default: m.RunFlowOnDeviceDialog })));
 
 // CORRECTION (#2426): an earlier version of this comment claimed that Run
 // Script / Power / Reboot / Refresh "require an actively-connected agent" and
@@ -354,6 +358,7 @@ function DeviceRecordActions({
   // #12227: observe mode runs a read-only check with its own, higher agent minimum.
   const [vendorObserve, setVendorObserve] = useState(false);
   const [vendorUpdatesOpen, setVendorUpdatesOpen] = useState(false);
+  const [runFlowOpen, setRunFlowOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(menuOnly?.defaultOpen ?? false);
   // Beside another record nothing is asked about the device before its menu is wanted.
   const [menuWanted, setMenuWanted] = useState(!menuOnly || menuOpen);
@@ -521,6 +526,7 @@ function DeviceRecordActions({
     // Owned here, not by the page: each dialog collects its own answers and sends the request (#8729, #11065).
     if (id === "force-reboot") setForceRebootOpen(true);
     else if (id === "vendor-updates") setVendorUpdatesOpen(true);
+    else if (id === "run-flow") setRunFlowOpen(true);
     else if (id === START_CHAT_ACTION_ID) startChat.open(startChatDeviceFrom(device));
     else void handleAction(PAGE_ACTIONS[id] ?? id);
   };
@@ -815,6 +821,7 @@ function DeviceRecordActions({
 
       {forceRebootDialog}
       {runVendorUpdatesDialog}
+      {runFlowOpen && <Suspense fallback={null}><RunFlowOnDeviceDialog device={{ id: device.id, hostname: deviceName, orgId: device.orgId }} onClose={() => setRunFlowOpen(false)} /></Suspense>}
       {startChat.dialog}
       {isolationMenu.dialog}
       {modalType === "decommission" ? (

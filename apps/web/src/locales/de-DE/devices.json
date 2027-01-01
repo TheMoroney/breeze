@@ -570,7 +570,8 @@
     "restartAgent": "Agent neu starten",
     "runVendorUpdates": "Herstellerupdates ausführen",
     "runVendorUpdatesHint": "Führt das Update-Tool des Herstellers auf diesem Gerät aus.",
-    "runVendorUpdatesAgentUpgradeRequired": "Agent-Upgrade erforderlich: Herstellerupdates benötigen Agent {{version}} oder neuer"
+    "runVendorUpdatesAgentUpgradeRequired": "Agent-Upgrade erforderlich: Herstellerupdates benötigen Agent {{version}} oder neuer",
+    "runFlow": "Ablauf ausführen"
   },
   "deviceActivityFeed": {
     "activity": "Aktivität",

@@ -253,7 +253,18 @@
     "delegationScopeRestricted": "Su acceso está limitado a algunos sitios, por lo que no puede ejecutar, detener ni desactivar un flujo que opera en toda la organización.",
     "interactiveUserRequired": "Solo una persona con sesión iniciada puede iniciar una ejecución manual. Inicie sesión en la aplicación web e inténtelo de nuevo.",
     "orgForbidden": "No tiene acceso a esa organización.",
-    "notManual": "Este flujo no se ejecuta manualmente. Se inicia con su disparador."
+    "notManual": "Este flujo no se ejecuta manualmente. Se inicia con su disparador.",
+    "device": "Dispositivo",
+    "deviceSearch": "Buscar dispositivos por nombre",
+    "selectDevice": "Seleccione un dispositivo",
+    "deviceRequired": "Elija el dispositivo en el que se ejecutará este flujo.",
+    "deviceNotFound": "Ese dispositivo no está en esta organización o usted no tiene acceso a él.",
+    "deviceNotSupported": "Este flujo no se ejecuta en un dispositivo elegido.",
+    "triggerFieldsUnavailable": "Este flujo lee datos de un evento que una ejecución manual no tiene, así que no se puede iniciar manualmente.",
+    "devicesFailed": "No se pudieron cargar los dispositivos.",
+    "flowsLoading": "Cargando flujos…",
+    "flowsFailed": "No se pudieron cargar los flujos.",
+    "noDeviceFlows": "Ningún flujo manual habilitado usa el dispositivo desencadenante."
   },
   "runs": {
     "empty": "Aún no hay ejecuciones.",

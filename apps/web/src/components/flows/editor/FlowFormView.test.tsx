@@ -138,14 +138,14 @@ describe('FlowFormView', () => {
     expectNeverAll(seen);
   });
 
-  it('removing the last trigger of a flow on the triggering device leaves the target unset', () => {
+  it('removing the last trigger keeps the triggering device: a run by hand picks one (#16097)', () => {
     const seen: FlowFormValues[] = [];
     render(<Harness initial={eventOnly} onValues={(v) => seen.push(v)} />);
     fireEvent.click(screen.getByTestId('flow-form-trigger-0-remove'));
     fireEvent.click(screen.getByTestId('flow-form-remove-last-confirm'));
     expect(seen.at(-1)!.triggers).toEqual([]);
-    expect(seen.at(-1)!.target).toEqual(unset);
-    expect(screen.getByTestId('flow-form-target-unset')).toBeInTheDocument();
+    expect(seen.at(-1)!.target).toEqual({ kind: 'trigger_device' });
+    expect(screen.queryByTestId('flow-form-target-unset')).toBeNull();
     expectNeverAll(seen);
   });
 
@@ -217,7 +217,7 @@ describe('FlowFormView', () => {
     const webhook: FlowFormTrigger[] = [{ kind: 'webhook', auth: 'hmac' }];
     const mixed: FlowFormTrigger[] = [...schedule, ...eventOnly.triggers];
     it('a list where the triggering device names no device turns that target unset, never all devices', () => {
-      for (const next of [schedule, webhook, mixed, []]) {
+      for (const next of [schedule, webhook, mixed]) {
         expect(targetForTriggers(next, { kind: 'trigger_device' })).toEqual(unset);
       }
     });

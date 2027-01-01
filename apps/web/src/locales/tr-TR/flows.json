@@ -253,7 +253,18 @@
     "delegationScopeRestricted": "Erişiminiz yalnızca bazı sitelerle sınırlı olduğundan, tüm kuruluş genelinde çalışan bir akışı çalıştıramaz, durduramaz veya devre dışı bırakamazsınız.",
     "interactiveUserRequired": "Elle çalıştırmayı yalnızca oturum açmış bir kişi başlatabilir. Web uygulamasında oturum açıp yeniden deneyin.",
     "orgForbidden": "Bu kuruluşa erişiminiz yok.",
-    "notManual": "Bu akış elle çalıştırılmaz. Tetikleyicisiyle başlar."
+    "notManual": "Bu akış elle çalıştırılmaz. Tetikleyicisiyle başlar.",
+    "device": "Cihaz",
+    "deviceSearch": "Cihazları ada göre arayın",
+    "selectDevice": "Bir cihaz seçin",
+    "deviceRequired": "Bu akışın çalıştırılacağı cihazı seçin.",
+    "deviceNotFound": "Bu cihaz bu kuruluşta değil veya cihaza erişiminiz yok.",
+    "deviceNotSupported": "Bu akış, seçilen bir cihazda çalışmaz.",
+    "triggerFieldsUnavailable": "Bu akış, elle başlatılan bir çalıştırmada bulunmayan olay verilerini okuyor; bu yüzden elle başlatılamaz.",
+    "devicesFailed": "Cihazlar yüklenemedi.",
+    "flowsLoading": "Akışlar yükleniyor…",
+    "flowsFailed": "Akışlar yüklenemedi.",
+    "noDeviceFlows": "Tetikleyen cihazı kullanan etkin bir elle çalıştırılan akış yok."
   },
   "runs": {
     "empty": "Henüz çalıştırma yok.",

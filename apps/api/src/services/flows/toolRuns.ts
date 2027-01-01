@@ -27,7 +27,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { flowDocumentSchema, flowTriggersOf } from '@breeze/shared';
+import { flowDocumentSchema, flowTriggersOf, manualRunNeeds } from '@breeze/shared';
 import { db, runOutsideDbContext, withSystemDbAccessContext } from '../../db';
 import { flowVersions } from '../../db/schema/flowRuns';
 import { flows } from '../../db/schema/flows';
@@ -55,8 +55,11 @@ export type StartToolRunResult =
   | {
       ok: false;
       error: 'flow_tool_changed' | 'not_enabled' | 'org_required' | 'org_forbidden' | 'delegation_scope_restricted'
-        | 'interactive_user_required' | 'flow_not_allowed_for_agent' | 'flow_conversion_reverted' | FlowRunAdmissionRefusal;
+        | 'interactive_user_required' | 'flow_not_allowed_for_agent' | 'flow_conversion_reverted' | FlowRunAdmissionRefusal
+        // #16097: a flow tool carries no device, so a flow that needs one is started with run_flow.
+        | 'device_required';
     }
+  | { ok: false; error: 'trigger_fields_unavailable'; fields: Array<{ stepId: string; field: string }> }
   | { ok: false; error: 'inputs_invalid'; issues: Array<{ name: string; message: string }> }
   | { ok: false; error: 'permission_missing'; missing: Array<{ stepId: string; permission: string }> };
 
@@ -179,6 +182,10 @@ export async function startToolRun(
       return { ok: false, error: 'permission_missing', missing: [{ stepId: '*', permission: `automations.${action}` }] };
     }
   }
+
+  const needs = manualRunNeeds(parsedDoc.data);
+  if (needs.unavailable.length > 0) return { ok: false, error: 'trigger_fields_unavailable', fields: needs.unavailable };
+  if (needs.device) return { ok: false, error: 'device_required' };
 
   // 6. The run.
   const principalKey = triggerer.kind === 'agent_tier1'

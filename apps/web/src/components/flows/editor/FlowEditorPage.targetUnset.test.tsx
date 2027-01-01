@@ -112,10 +112,9 @@ describe('FlowEditorPage: Save is held while the target is unset', () => {
     });
   }
 
-  it('removing the last trigger holds Save; nothing is sent', async () => {
+  it('adding a schedule to a flow on the triggering device holds Save; nothing is sent', async () => {
     render(<FlowEditorPage flowId={ID} />);
-    fireEvent.click(await screen.findByTestId('flow-form-trigger-0-remove'));
-    fireEvent.click(screen.getByTestId('flow-form-remove-last-confirm'));
+    fireEvent.click(await screen.findByTestId('flow-form-add-schedule'));
     expect(screen.getByTestId('flow-form-target-unset')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('flow-editor-save'));
     expect(await screen.findByTestId('flow-editor-target-unset')).toBeInTheDocument();

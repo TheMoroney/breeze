@@ -80,6 +80,8 @@ export const FLOW_RUN_LIMITS = {
 export const flowManualRunRequestSchema = z.object({
   orgId: z.string().uuid().optional(),
   inputs: z.record(z.string(), z.unknown()).default({}),
+  /** #16097: the device that becomes `{{trigger.device.id}}`. Only for a flow that runs by hand alone. */
+  deviceId: z.string().uuid().optional(),
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).optional(),
 });
 export type FlowManualRunRequest = z.infer<typeof flowManualRunRequestSchema>;

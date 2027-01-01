@@ -570,7 +570,8 @@
     "restartAgent": "Redémarrer l’agent",
     "runVendorUpdates": "Exécuter les mises à jour du constructeur",
     "runVendorUpdatesHint": "Exécute l’outil de mise à jour du constructeur sur cet appareil.",
-    "runVendorUpdatesAgentUpgradeRequired": "Mise à niveau de l’agent requise : les mises à jour du constructeur nécessitent l’agent {{version}} ou une version ultérieure"
+    "runVendorUpdatesAgentUpgradeRequired": "Mise à niveau de l’agent requise : les mises à jour du constructeur nécessitent l’agent {{version}} ou une version ultérieure",
+    "runFlow": "Exécuter un flux"
   },
   "deviceActivityFeed": {
     "activity": "Activité",

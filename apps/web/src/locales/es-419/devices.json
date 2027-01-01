@@ -570,7 +570,8 @@
     "restartAgent": "Reiniciar agente",
     "runVendorUpdates": "Ejecutar actualizaciones del fabricante",
     "runVendorUpdatesHint": "Ejecuta la herramienta de actualización del fabricante en este dispositivo.",
-    "runVendorUpdatesAgentUpgradeRequired": "Se requiere actualizar el agente: las actualizaciones del fabricante necesitan el agente {{version}} o posterior"
+    "runVendorUpdatesAgentUpgradeRequired": "Se requiere actualizar el agente: las actualizaciones del fabricante necesitan el agente {{version}} o posterior",
+    "runFlow": "Ejecutar flujo"
   },
   "deviceActivityFeed": {
     "activity": "Actividad",

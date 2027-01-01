@@ -16,7 +16,7 @@ import {
   type PermissionResource,
 } from '@breeze/shared';
 import {
-  ArrowRightLeft, Beer, Monitor, PackageCheck, RefreshCw, RotateCcw, RotateCw, Shield, Wrench, XCircle,
+  ArrowRightLeft, Beer, Monitor, PackageCheck, RefreshCw, RotateCcw, RotateCw, Shield, Workflow, Wrench, XCircle,
   type LucideIcon,
 } from 'lucide-react';
 import type { useTranslation } from 'react-i18next';
@@ -27,7 +27,7 @@ type DeviceTranslation = ReturnType<typeof useTranslation<'devices'>>['t'];
 
 export const DEVICE_RECORD_ONLY_ACTION_IDS = [
   'isolation', 'connect-desktop', 'remote-tools', 'refresh-inventory', 'vendor-updates', 'install-homebrew',
-  'clear-sessions', 'restart-agent', 'move-org', 'force-reboot',
+  'clear-sessions', 'restart-agent', 'move-org', 'force-reboot', 'run-flow',
 ] as const;
 export type DeviceRecordOnlyActionId = typeof DEVICE_RECORD_ONLY_ACTION_IDS[number];
 
@@ -55,6 +55,7 @@ export const DEVICE_RECORD_ONLY_PERMISSIONS: Record<DeviceRecordOnlyActionId, re
   'clear-sessions': [{ resource: 'remote', action: 'access' }, { resource: 'devices', action: 'read' }],
   'restart-agent': [{ resource: 'devices', action: 'recover_agent' }], // POST /devices/:id/agent-recovery
   'move-org': [{ resource: 'devices', action: 'write' }, { resource: 'organizations', action: 'write' }],
+  'run-flow': [{ resource: 'automations', action: 'write' }], // POST /flows/:id/runs (#16097)
   'force-reboot': [{ resource: 'devices', action: 'execute' }], // plus MFA and a step-up its dialog collects (#8729)
 };
 
@@ -64,7 +65,7 @@ export const SHOWN_WITHOUT_PERMISSION: ReadonlySet<DeviceRecordOnlyActionId> = n
 export const DEVICE_RECORD_ONLY_ICONS: Record<DeviceRecordOnlyActionId, LucideIcon> = {
   isolation: Shield, 'connect-desktop': Monitor, 'remote-tools': Wrench, 'refresh-inventory': RefreshCw,
   'vendor-updates': PackageCheck, 'install-homebrew': Beer, 'clear-sessions': XCircle, 'restart-agent': RotateCw,
-  'move-org': ArrowRightLeft, 'force-reboot': RotateCcw,
+  'move-org': ArrowRightLeft, 'force-reboot': RotateCcw, 'run-flow': Workflow,
 };
 
 type Verdict = true | { reason: string };
@@ -129,6 +130,12 @@ export function deviceRecordOnlySpecs(t: DeviceTranslation): Record<DeviceRecord
     // Never gated on online: a silent agent is exactly when the watchdog restart is needed (#9234).
     'restart-agent': {
       label: t('devices:deviceActions.restartAgent'),
+      visibleFor: ({ status }) => status !== 'decommissioned',
+      appliesTo: () => true,
+    },
+    // Not gated on online: a flow's script steps queue for an offline device (#16097).
+    'run-flow': {
+      label: t('devices:deviceActions.runFlow'),
       visibleFor: ({ status }) => status !== 'decommissioned',
       appliesTo: () => true,
     },

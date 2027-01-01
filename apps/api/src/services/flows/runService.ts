@@ -51,6 +51,7 @@ import { runBodiesRestricted } from './runBodyAccess';
 import { createdAtKey, encodeFlowRunsCursor, runsFromCursor, type FlowRunsCursor } from './runsCursor';
 import { TERMINAL_FLOW_RUN_STATUSES } from './runStore';
 import type { FlowTriggerScope } from './triggerScope';
+import { manualRunDevice, type ManualRunDeviceRefusal } from './manualRunDevice';
 import { clampToCallerCredential, triggererPermissions, triggererPermsCleared } from './triggererAccess';
 import { cancelOpenFlowRunIntents, missingPermissionsFor } from './versions';
 import {
@@ -175,7 +176,8 @@ export type StartManualRunResult =
       ok: false;
       error: 'flow_not_found' | 'not_enabled' | 'not_manual' | 'org_required' | 'org_forbidden' | 'interactive_user_required'
         | 'delegation_scope_restricted' | 'flow_tool_changed' | 'flow_conversion_reverted' | FlowRunAdmissionRefusal;
-    };
+    }
+  | ManualRunDeviceRefusal;
 
 export type CancelFlowRunResult =
   | { ok: true; status: FlowRunStatus }
@@ -641,7 +643,8 @@ export function parsePins(raw: unknown): FlowStepPin[] | null {
  *     clamped to the credential (an API key's scopes; an unclampable
  *     credential holds nothing, `clampToCallerCredential`) — pass rule 7
  *     for every step of the live publication;
- *  5. inputs coerce against the publication's declarations;
+ *  5. inputs coerce against the publication's declarations, and the device
+ *     (#16097) is one the caller may use in the run org (`manualRunDevice`);
  *  6. the insert pins THAT publication (`expectedPublicationSeq`): a flow
  *     re-enabled in between is `not_enabled`, never a run on a publication
  *     nobody checked.
@@ -721,6 +724,9 @@ export async function startManualRun(
   const coerced = coerceFlowInputs(doc.inputs, req.inputs ?? {});
   if (!coerced.ok) return { ok: false, error: 'inputs_invalid', issues: coerced.issues };
 
+  const target = await manualRunDevice(auth, orgId, doc, req.deviceId);
+  if (!target.ok) return target;
+
   const partnerWide = !flow.orgId;
   const triggererCleared = triggererPermsCleared(perms, partnerWide) && (!partnerWide || auth.partnerOrgAccess === 'all');
 
@@ -733,7 +739,7 @@ export async function startManualRun(
     expectedPublicationSeq: seq,
     flowId: flow.id,
     orgId,
-    scope: { firedAt: new Date().toISOString() },
+    scope: { firedAt: new Date().toISOString(), ...(target.device ? { device: target.device } : {}) },
     inputs: coerced.inputs,
     dedupeKey: `manual:${req.idempotencyKey ?? randomUUID()}`,
   });

@@ -43,6 +43,8 @@ export const ACTION_TABLE: ActionRow[] = [
   { label: 'Wake', permissions: ['devices:execute'], offer: { offline: null, silent: null } },
   { label: 'Run script', permissions: ['scripts:execute'], offer: { online: null, isolated: null, maintenance: null, decommissioned: REMOVED } },
   { label: 'Run script when online', permissions: ['scripts:execute'], offer: { offline: null, silent: null } },
+  // #16097: not gated on online; the flow's script steps queue for an offline device.
+  { label: 'Run flow', permissions: ['automations:write'], offer: without(always(null), 'decommissioned') },
   {
     label: 'Connect Desktop', permissions: ['remote:access'], offer: STORED_ONLINE,
     withoutPermission: "Remote desktop needs the Remote Access permission (remote:access), which your role doesn't include. Ask an administrator to add it to your role.",

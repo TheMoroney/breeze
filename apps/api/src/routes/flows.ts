@@ -239,6 +239,10 @@ const RUN_STATUS: Record<string, Status> = {
   delegation_scope_restricted: 403,
   inputs_invalid: 422,
   permission_missing: 422,
+  device_required: 422,
+  device_not_supported: 422,
+  device_not_found: 404,
+  trigger_fields_unavailable: 422,
   flow_queue_full: 429,
   // W5 (#5220, Decision 15): monthly caps refuse visibly; the flow stays enabled.
   flow_monthly_cap_reached: 429,

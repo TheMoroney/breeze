@@ -253,7 +253,18 @@
     "delegationScopeRestricted": "Votre accès est limité à certains sites; vous ne pouvez donc pas exécuter, arrêter ni désactiver un flux qui s’applique à toute l’organisation.",
     "interactiveUserRequired": "Seule une personne connectée peut lancer une exécution manuelle. Connectez-vous à l’application web et réessayez.",
     "orgForbidden": "Vous n’avez pas accès à cette organisation.",
-    "notManual": "Ce flux ne s’exécute pas manuellement. Il démarre à partir de son déclencheur."
+    "notManual": "Ce flux ne s’exécute pas manuellement. Il démarre à partir de son déclencheur.",
+    "device": "Appareil",
+    "deviceSearch": "Rechercher un appareil par nom",
+    "selectDevice": "Sélectionnez un appareil",
+    "deviceRequired": "Choisissez l’appareil sur lequel exécuter ce flux.",
+    "deviceNotFound": "Cet appareil n’est pas dans cette organisation, ou vous n’y avez pas accès.",
+    "deviceNotSupported": "Ce flux ne s’exécute pas sur un appareil choisi.",
+    "triggerFieldsUnavailable": "Ce flux lit des données d’événement qu’une exécution manuelle n’a pas, il ne peut donc pas être lancé à la main.",
+    "devicesFailed": "Impossible de charger les appareils.",
+    "flowsLoading": "Chargement des flux…",
+    "flowsFailed": "Impossible de charger les flux.",
+    "noDeviceFlows": "Aucun flux manuel activé n’utilise l’appareil déclencheur."
   },
   "runs": {
     "empty": "Aucune exécution pour le moment.",

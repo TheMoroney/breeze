@@ -379,6 +379,8 @@ const RUNS: Run[] = [
     sends: { method: 'POST', path: '/scripts/script-1/execute', body: { deviceIds: [ID], runAs: 'system' } },
     says: { type: 'success', message: 'Script "Cleanup" queued for alpha-01' }, hash: '#scripts/e1',
   },
+  // Its dialog lists and starts the flows; RunFlowOnDeviceDialog.test.tsx covers that.
+  { label: 'Run flow', asks: ['Run flow', 'alpha-01'] },
   { label: 'Remote Tools', goesTo: `/remote/tools?deviceId=${ID}&deviceName=alpha-01&os=windows` },
   {
     label: 'Reboot',

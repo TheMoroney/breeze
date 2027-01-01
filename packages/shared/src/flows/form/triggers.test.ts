@@ -229,7 +229,7 @@ describe('the triggering device is a target only when every trigger is an event'
   it('triggersAllowTriggerDevice', () => {
     expect(triggersAllowTriggerDevice([ev('device.online')])).toBe(true);
     expect(triggersAllowTriggerDevice([ev('device.online'), ev('device.offline')])).toBe(true);
-    expect(triggersAllowTriggerDevice([])).toBe(false);
+    expect(triggersAllowTriggerDevice([])).toBe(true);
     expect(triggersAllowTriggerDevice([ev('device.online'), sched])).toBe(false);
     expect(triggersAllowTriggerDevice([ev('device.online'), hook])).toBe(false);
     expect(triggersAllowTriggerDevice([sched])).toBe(false);
@@ -237,7 +237,7 @@ describe('the triggering device is a target only when every trigger is an event'
 
   it('compile refuses the triggering device with a list that is not all events', () => {
     const base = byLabel('event on the triggering device');
-    for (const triggers of [[ev('alert.triggered'), sched], [hook, ev('alert.triggered')], [], [sched]]) {
+    for (const triggers of [[ev('alert.triggered'), sched], [hook, ev('alert.triggered')], [sched]]) {
       expect(() => compileFlowForm({ ...base, triggers })).toThrow(FlowFormTargetError);
     }
   });
@@ -246,8 +246,12 @@ describe('the triggering device is a target only when every trigger is an event'
     const doc = compileFlowForm(byLabel('event on the triggering device'));
     const mixed = { ...doc, triggers: [...doc.triggers, { kind: 'schedule' as const, cron: '0 2 * * *', timezone: 'UTC' }] };
     expect(recognizeFlowForm(mixed)).toEqual({ formShaped: false, reason: 'not_decodable' });
-    const onDemand = { ...doc, triggers: [] };
-    expect(recognizeFlowForm(onDemand)).toEqual({ formShaped: false, reason: 'not_decodable' });
+  });
+
+  it('a flow run only by hand keeps the triggering device (#16097)', () => {
+    const doc = compileFlowForm({ ...byLabel('event on the triggering device'), triggers: [] });
+    const r = recognizeFlowForm(doc);
+    expect(r.formShaped && r.values.target).toEqual({ kind: 'trigger_device' });
   });
 
   it('a notify-only document reopens with the target its list implies', () => {

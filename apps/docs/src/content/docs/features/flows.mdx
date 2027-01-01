@@ -147,11 +147,21 @@ A flow document of version 2 holds a list of triggers instead of one. You write 
 
 - A flow has 0 to 5 triggers: at most 3 schedules, one event trigger for each event type, and one webhook. With an empty list the flow runs on demand only.
 - **Run now** is available on every enabled version 2 flow, whatever its triggers.
-- Every trigger starts the same steps. A step decides which devices it runs on, so a step that targets a group reaches the same devices from a schedule and from an event. Use `when` to run a step for one kind of trigger only, for example `"when": "trigger.kind == 'event'"`. `{{trigger.device.id}}` has a value only in a run that an event started.
+- Every trigger starts the same steps. A step decides which devices it runs on, so a step that targets a group reaches the same devices from a schedule and from an event. Use `when` to run a step for one kind of trigger only, for example `"when": "trigger.kind == 'event'"`. `{{trigger.device.id}}` has a value in a run that an event started, and in a run by hand of a flow with no trigger (see [Running a flow on one device](#running-a-flow-on-one-device)).
 - Breeze gives each trigger an `id` when you save, and keeps it while the trigger stays. A run records it as `trigger.id`. Leave `id` out when you add a trigger.
 - Each schedule keeps its own place: if one occurrence can't start, it is retried without repeating or delaying the others.
 
 Version 1 documents have one `trigger` and keep working as they are. They have no quiet period and no event limit, and Breeze never rewrites a published version.
+
+### Running a flow on one device
+
+A flow with no trigger can use `{{trigger.device.id}}`. It then runs on a device you pick:
+
+- **Run now** on the Flows pages asks for the device.
+- **Run flow** on a device's page lists the enabled flows of that organization that use the triggering device, and starts the chosen one on that device.
+- The API takes `deviceId` in the run request, and `run_flow` in Breeze AI takes it too. Flows offered as their own tools cannot take a device.
+
+Breeze checks that you can use the device in the run's organization before the run starts. It refuses the run if the device is missing, or if a step reads data that only an event or webhook has (such as `{{trigger.payload.*}}`), and names the step and field. A flow with a trigger does not accept a device.
 
 ### Quiet period
 

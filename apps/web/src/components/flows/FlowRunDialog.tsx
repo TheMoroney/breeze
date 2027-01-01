@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import '@/lib/i18n';
-import type { FlowDetailDto } from '@breeze/shared';
+import { manualRunNeeds, type FlowDetailDto } from '@breeze/shared';
 import { ActionError } from '@/lib/runAction';
 import { navigateTo } from '@/lib/navigation';
 import { useOrgStore } from '../../stores/orgStore';
@@ -9,6 +9,8 @@ import { showToast } from '../shared/Toast';
 import { Dialog } from '../shared/Dialog';
 import { startFlowRun } from './api';
 import { FlowTargetCount } from './FlowTargetCount';
+import { FlowRunDeviceField } from './FlowRunDeviceField';
+import { SCRIPT_TOOLS, useFlowStepNames } from './useFlowStepNames';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SELECTABLE_ORG_STATUSES = new Set(['active', 'trial']);
@@ -20,6 +22,10 @@ const CODE_MESSAGES: Record<string, string> = {
   org_forbidden: 'run.orgForbidden',
   org_required: 'run.orgRequired',
   not_manual: 'run.notManual',
+  device_required: 'run.deviceRequired',
+  device_not_found: 'run.deviceNotFound',
+  device_not_supported: 'run.deviceNotSupported',
+  trigger_fields_unavailable: 'run.triggerFieldsUnavailable',
   flow_not_found: 'errors.notFound',
   MFA_REQUIRED: 'errors:MFA_REQUIRED',
   flow_monthly_cap_reached: 'usage.refused.flow_monthly_cap_reached',
@@ -30,6 +36,7 @@ export function FlowRunDialog({
   open,
   flow,
   earlierOrgId,
+  device,
   onClose,
   onSendingChange,
 }: {
@@ -37,6 +44,8 @@ export function FlowRunDialog({
   flow: FlowDetailDto;
   /** For a run that is started again: the organization it was for, proposed in place of the one in the header. */
   earlierOrgId?: string;
+  /** Started from a device's page: the run is on that device, in its organization. */
+  device?: { id: string; hostname: string; orgId: string };
   onClose: () => void;
   /** True from Start until a refusal, or until the page of the new run is there. */
   onSendingChange?: (sending: boolean) => void;
@@ -49,7 +58,11 @@ export function FlowRunDialog({
   const inputs = flow.definition.inputs;
 
   const [values, setValues] = useState<Record<string, string | boolean>>({});
-  const [chosenOrgId, setOrgId] = useState<string>(earlierOrgId ?? currentOrgId ?? '');
+  const [chosenOrgId, setOrgId] = useState<string>(device?.orgId ?? earlierOrgId ?? currentOrgId ?? '');
+  const [chosenDeviceId, setDeviceId] = useState('');
+  const needs = manualRunNeeds(flow.definition);
+  const steps = flow.definition.steps;
+  const names = useFlowStepNames(device ? steps : []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [queueFull, setQueueFull] = useState(false);
   const [permissionMissing, setPermissionMissing] = useState<string | null>(null);
@@ -74,6 +87,14 @@ export function FlowRunDialog({
   // Only a selectable (active / trial) org may be submitted: a current org that is
   // hidden from the picker must not ride along invisibly.
   const orgId = orgOptions.some((o) => o.id === chosenOrgId) ? chosenOrgId : '';
+  const runOrgId = partnerWide ? orgId : (flow.orgId ?? '');
+  // The device belongs to one organization: another organization starts the choice over.
+  const [deviceOrg, setDeviceOrg] = useState(runOrgId);
+  if (deviceOrg !== runOrgId) {
+    setDeviceOrg(runOrgId);
+    setDeviceId('');
+  }
+  const deviceId = device?.id ?? chosenDeviceId;
   const earlierOrgGone = partnerWide && earlierOrgId !== undefined && organizationsLoaded && orgId === ''
     && !orgOptions.some((o) => o.id === earlierOrgId);
 
@@ -82,6 +103,7 @@ export function FlowRunDialog({
     const nextErrors: Record<string, string> = {};
     const payload: Record<string, unknown> = {};
     if (partnerWide && !orgId) nextErrors.org = t('run.orgRequired');
+    if (needs.device && !deviceId) nextErrors.device = t('run.deviceRequired');
     for (const input of inputs) {
       const raw = values[input.name];
       if (input.type === 'boolean') {
@@ -115,7 +137,7 @@ export function FlowRunDialog({
     setSending(true);
     let leaving = false;
     try {
-      const { runId } = await startFlowRun(flow.id, { ...(partnerWide ? { orgId } : {}), inputs: payload });
+      const { runId } = await startFlowRun(flow.id, { ...(partnerWide ? { orgId } : {}), inputs: payload, ...(needs.device ? { deviceId } : {}) });
       // Still locked on the way to the new run. A full page load goes on after this has answered.
       leaving = true;
       if (await navigateTo(`/flows/runs/${runId}`) === 'hard') return;
@@ -178,6 +200,20 @@ export function FlowRunDialog({
             {errors.org && <p className="text-xs text-destructive" data-testid="flow-run-error-org">{errors.org}</p>}
           </div>
         )}
+
+        {device && <p className="break-words text-sm" data-testid="flow-run-on-device"><span className="font-medium">{t('run.device')}</span> {device.hostname}</p>}
+        {device && (
+          <ol className="list-decimal space-y-0.5 pl-5 text-sm" data-testid="flow-run-steps">
+            {steps.map((step) => {
+              const scriptId = SCRIPT_TOOLS.has(step.tool) ? step.input?.scriptId : undefined;
+              return <li key={step.id} className="break-words">{(typeof scriptId === 'string' && names.scripts.get(scriptId)) || step.id}</li>;
+            })}
+          </ol>
+        )}
+        {needs.device && !device && runOrgId && (
+          <FlowRunDeviceField key={runOrgId} orgId={runOrgId} value={chosenDeviceId} onChange={setDeviceId} />
+        )}
+        {errors.device && <p className="text-xs text-destructive" data-testid="flow-run-error-device">{errors.device}</p>}
 
         {/* A manual run is for one organization, also of a flow that belongs to all of them. */}
         {(partnerWide ? orgId : flow.orgId) && <FlowTargetCount flow={flow} orgId={(partnerWide ? orgId : flow.orgId) ?? undefined} />}

@@ -570,7 +570,8 @@
     "restartAgent": "Ajanı yeniden başlat",
     "runVendorUpdates": "Üretici güncellemelerini çalıştır",
     "runVendorUpdatesHint": "Üreticinin güncelleme aracını bu cihazda çalıştırır.",
-    "runVendorUpdatesAgentUpgradeRequired": "Ajan yükseltmesi gerekli: üretici güncellemeleri için ajan {{version}} veya üzeri gerekir"
+    "runVendorUpdatesAgentUpgradeRequired": "Ajan yükseltmesi gerekli: üretici güncellemeleri için ajan {{version}} veya üzeri gerekir",
+    "runFlow": "Akışı çalıştır"
   },
   "deviceActivityFeed": {
     "activity": "Etkinlik",

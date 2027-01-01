@@ -4,3 +4,4 @@ export * from './templates';
 export * from './structure';
 export * from './inputs';
 export * from './form';
+export * from './manualRun';
