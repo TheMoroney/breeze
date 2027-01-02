@@ -1,6 +1,6 @@
 # Web terminal as the signed-in user
 
-Issue: #3541 (also requested in #5875). Status: design, for review. Code waits for 1.0.
+Issue: #3541 (also requested in #5875). Status: design, approved. Code waits for 1.0; the agent PR comes first and is tested on a real Windows computer before it merges.
 
 ## Problem
 
@@ -13,11 +13,11 @@ Windows first. macOS and Linux are a later design; until then the server refuses
 ## Requirements
 
 - A Remote Access policy setting, off by default.
-- A second policy setting, "ask the user first", off by default. When on, the terminal opens only if the user accepts.
+- A second policy setting, "ask the user first", off by default. When on, a terminal opened as the user starts only if the user accepts. SYSTEM terminals are not affected.
 - No notice to the user otherwise.
 - The audit log always records who opened the terminal and as which user.
 - The shell has the user's normal rights, also when the user is a local administrator.
-- Only a person in the web app can choose the user. AI and API callers start terminals as they do today.
+- Only a person signed in interactively can choose the user. AI, API key and OAuth callers start terminals as they do today.
 - The server refuses the choice for agents that do not support it.
 
 ## Design
@@ -26,7 +26,7 @@ Windows first. macOS and Linux are a later design; until then the server refuses
 Two booleans in the `remote_access` settings, both default `false`:
 
 - `terminalRunAsUser`: allows the feature. It needs `remoteTools` to be allowed too.
-- `terminalRunAsUserConsent`: ask the user first.
+- `terminalRunAsUserConsent`: ask the user first. Applies only to terminals opened as the user.
 
 A restrict-only row may turn the feature off or consent on, never the reverse.
 
@@ -43,7 +43,7 @@ New `terminalRunAsUserProtocolVersion` in `securityCapabilities`, reported on ev
 
 The choice is stored on the remote session. The terminal WebSocket checks 2 and 3 again before sending `terminal_start`. No AI tool or flow gets a `runAs` parameter.
 
-Open point: check 1 tells an interactive login from an API key or OAuth grant. It cannot tell the web app from a script that signs in as a person. Is that enough?
+Check 1 tells an interactive login from an API key or OAuth grant. It does not tell the web app from a script that signs in as a person, and that is accepted: the script is still that person's account, and the audit log names them.
 
 ### Web
 The terminal offers "SYSTEM" (default) or a signed-in user. With several users signed in, the technician picks one. The terminal header shows the account the agent reports.
@@ -66,7 +66,7 @@ The terminal does not reuse desktop's `decideConsent`, which can proceed without
 
 The setting is sent with `terminal_start` by the server, never by the browser. The web terminal today reports `connected` before the agent has started the shell, so it needs a "waiting for the user" state. Closing the terminal while the prompt is up withdraws the prompt.
 
-Open point: this design applies "ask first" only to terminals opened as the user. SYSTEM terminals behave as today. Is that right for the compliance case?
+"Ask first" applies only to terminals opened as the user. SYSTEM terminals behave as today.
 
 ### While the terminal is open
 
