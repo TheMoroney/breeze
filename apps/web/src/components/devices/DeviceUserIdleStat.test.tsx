@@ -30,10 +30,22 @@ describe('selectIdleSession', () => {
     expect(selectIdleSession([])).toBeNull();
   });
 
-  it('prefers the console session over less-idle remote sessions', () => {
+  it('picks the least idle session, even over the console', () => {
     const console_ = session({ id: 'c', sessionType: 'console', idleMinutes: 60 });
     const rdp = session({ id: 'r', sessionType: 'rdp', idleMinutes: 1 });
+    expect(selectIdleSession([console_, rdp])?.id).toBe('r');
+  });
+
+  it('gives the console a tie', () => {
+    const console_ = session({ id: 'c', sessionType: 'console', idleMinutes: 5 });
+    const rdp = session({ id: 'r', sessionType: 'rdp', idleMinutes: 5 });
     expect(selectIdleSession([rdp, console_])?.id).toBe('c');
+  });
+
+  it('prefers an unlocked session over a locked one', () => {
+    const locked = session({ id: 'c', activityState: 'locked', idleMinutes: 1 });
+    const rdp = session({ id: 'r', sessionType: 'rdp', idleMinutes: 30 });
+    expect(selectIdleSession([locked, rdp])?.id).toBe('r');
   });
 
   it('falls back to the least-idle session when no console session exists', () => {
@@ -60,12 +72,13 @@ describe('formatIdle', () => {
     expect(formatIdle(null)).toBe('—');
   });
 
-  it('shows Locked for locked sessions regardless of idle', () => {
-    expect(formatIdle(session({ activityState: 'locked', idleMinutes: 42 }))).toBe('Locked');
+  it('shows how long a locked session has been idle, when known', () => {
+    expect(formatIdle(session({ activityState: 'locked', idleMinutes: 42 }))).toBe('Locked · 42m');
+    expect(formatIdle(session({ activityState: 'locked', idleMinutes: null }))).toBe('Locked');
   });
 
-  it('shows em dash when idle is unknown', () => {
-    expect(formatIdle(session({ idleMinutes: null }))).toBe('—');
+  it('says when idle time is not measured', () => {
+    expect(formatIdle(session({ idleMinutes: null }))).toBe('Not measured');
   });
 
   it('shows Active for under a minute', () => {
@@ -111,7 +124,7 @@ describe('DeviceUserIdleStat', () => {
     render(<DeviceUserIdleStat deviceId="dev-1" />);
 
     await waitFor(() => expect(screen.getByText('Active')).toBeTruthy());
-    const stat = screen.getByText('Active');
+    const stat = screen.getByText('Active').closest('[title]')!;
     expect(stat.getAttribute('title')).toContain('Unknown');
     expect(stat.getAttribute('title')).toContain('as of');
   });
@@ -124,7 +137,7 @@ describe('DeviceUserIdleStat', () => {
 
     render(<DeviceUserIdleStat deviceId="dev-1" />);
 
-    await waitFor(() => expect(screen.getByText('Locked')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Locked · 42m')).toBeTruthy());
   });
 
   it('renders em dash when the fetch fails', async () => {
@@ -133,5 +146,18 @@ describe('DeviceUserIdleStat', () => {
     render(<DeviceUserIdleStat deviceId="dev-1" />);
 
     await waitFor(() => expect(screen.getByText('—')).toBeTruthy());
+  });
+
+  it('does not present an offline device as active', async () => {
+    vi.mocked(fetchWithAuth).mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: { activeUsers: [session({ idleMinutes: 0 })], count: 1 } }),
+    } as Response);
+
+    render(<DeviceUserIdleStat deviceId="dev-1" deviceStatus="offline" />);
+
+    await waitFor(() => expect(screen.getByText('Offline')).toBeTruthy());
+    expect(screen.getByText(/^Active, reported /)).toBeTruthy();
+    expect(screen.queryByText('Active')).toBeNull();
   });
 });

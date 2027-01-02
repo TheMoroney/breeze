@@ -23,15 +23,15 @@ const (
 )
 
 type UserSession struct {
-	Username                string    `json:"username"`
-	SessionType             string    `json:"sessionType"`
-	SessionID               string    `json:"sessionId,omitempty"`
-	LoginAt                 time.Time `json:"loginAt"`
-	IdleMinutes             *int      `json:"idleMinutes,omitempty"`
-	ActivityState           string    `json:"activityState,omitempty"`
-	LoginPerformanceSeconds int       `json:"loginPerformanceSeconds,omitempty"`
-	IsActive                bool      `json:"isActive"`
-	LastActivityAt          time.Time `json:"lastActivityAt,omitempty"`
+	Username                string     `json:"username"`
+	SessionType             string     `json:"sessionType"`
+	SessionID               string     `json:"sessionId,omitempty"`
+	LoginAt                 time.Time  `json:"loginAt"`
+	IdleMinutes             *int       `json:"idleMinutes,omitempty"`
+	ActivityState           string     `json:"activityState,omitempty"`
+	LoginPerformanceSeconds int        `json:"loginPerformanceSeconds,omitempty"`
+	IsActive                bool       `json:"isActive"`
+	LastActivityAt          *time.Time `json:"lastActivityAt,omitempty"` // nil when the last input time is unknown
 	// Principal is the authenticated OS identity behind the session, read from
 	// the session token (Windows) or the uid (Unix) — never from a
 	// caller-controlled field. Consumed by caller verification (#6354) to bind
@@ -75,6 +75,10 @@ type SessionCollector struct {
 	// principalReader is the collector-local injection point for tests. A nil
 	// reader means the production OS reader (principalForSession).
 	principalReader func(username, session string, uid uint32) *SessionPrincipal
+
+	// idleProbe, when set, measures a Windows console session's input idle
+	// time when WTS reports none (SetIdleProbe).
+	idleProbe IdleProbe
 
 	// observer, when set, is told of every session event (SetEventObserver).
 	observer func(sessionbroker.SessionEvent)
@@ -134,6 +138,38 @@ func (c *SessionCollector) Start(stopChan <-chan struct{}) {
 			}
 		}
 	}()
+}
+
+// IdleProbe measures how long a session has gone without input, for sessions
+// the detector cannot measure. ok=false means it could not either.
+type IdleProbe func(winSessionID string) (idle time.Duration, ok bool)
+
+// SetIdleProbe installs the fallback idle measurement. Set it before Start.
+func (c *SessionCollector) SetIdleProbe(fn IdleProbe) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.idleProbe = fn
+}
+
+// probeIdle fills in the idle time of Windows console sessions for which WTS
+// reports no last input. It runs outside mu because the probe is an IPC call.
+func (c *SessionCollector) probeIdle(sessions []sessionbroker.DetectedSession, types []string) {
+	c.mu.RLock()
+	probe := c.idleProbe
+	c.mu.RUnlock()
+	if probe == nil {
+		return
+	}
+	for i := range sessions {
+		s := &sessions[i]
+		if s.IdleKnown || s.Display != windowsDisplay || types[i] != "console" ||
+			strings.TrimSpace(s.Username) == "" || s.State == "disconnected" {
+			continue
+		}
+		if idle, ok := probe(s.Session); ok {
+			s.IdleFor, s.IdleKnown = idle, true
+		}
+	}
 }
 
 // SetEventObserver registers fn to be called with every session event the
@@ -275,6 +311,7 @@ func (c *SessionCollector) refreshSessions(now time.Time) {
 	}
 
 	types := c.types.resolve(sessions)
+	c.probeIdle(sessions, types)
 	next := make(map[string]UserSession, len(sessions))
 
 	// Principal reads touch the OS (token lookups); do them before taking the
@@ -326,7 +363,7 @@ func (c *SessionCollector) refreshSessions(now time.Time) {
 			SessionID:      detected.Session,
 			LoginAt:        loginAt,
 			IdleMinutes:    idleMinutes,
-			ActivityState:  mapDetectedState(detected.State),
+			ActivityState:  detectedActivityState(detected),
 			IsActive:       true,
 			LastActivityAt: lastActivityAt,
 			Principal:      principals[key],
@@ -339,10 +376,11 @@ func (c *SessionCollector) refreshSessions(now time.Time) {
 // idleFields converts a detected session's idle measurement into the wire
 // representation: a nil pointer when unknown (so old agents and unmeasurable
 // platforms read as "no data", never "0 minutes"), and a LastActivityAt
-// anchored to the actual last input rather than the refresh tick.
-func idleFields(detected sessionbroker.DetectedSession, now time.Time) (*int, time.Time) {
+// anchored to the actual last input rather than the refresh tick. Both are nil
+// when unknown, so an unmeasured session never looks freshly used.
+func idleFields(detected sessionbroker.DetectedSession, now time.Time) (*int, *time.Time) {
 	if !detected.IdleKnown {
-		return nil, now
+		return nil, nil
 	}
 	minutes := int(detected.IdleFor / time.Minute)
 	if minutes < 0 {
@@ -351,7 +389,18 @@ func idleFields(detected sessionbroker.DetectedSession, now time.Time) (*int, ti
 	if minutes > maxIdleMinutes {
 		minutes = maxIdleMinutes
 	}
-	return &minutes, now.Add(-detected.IdleFor)
+	lastInput := now.Add(-detected.IdleFor)
+	return &minutes, &lastInput
+}
+
+// detectedActivityState is the listed session's state, with a locked screen
+// taking precedence over "active". A disconnected session stays disconnected.
+func detectedActivityState(detected sessionbroker.DetectedSession) string {
+	state := mapDetectedState(detected.State)
+	if state != "disconnected" && detected.LockKnown && detected.Locked {
+		return "locked"
+	}
+	return state
 }
 
 func (c *SessionCollector) applyEvent(event sessionbroker.SessionEvent, now time.Time) {
@@ -394,21 +443,22 @@ func (c *SessionCollector) applyEvent(event sessionbroker.SessionEvent, now time
 			LoginAt:        loginAt,
 			ActivityState:  "active",
 			IsActive:       true,
-			LastActivityAt: now,
+			LastActivityAt: &now,
 			Principal:      principal,
 		}
 	case sessionbroker.SessionLogout:
 		delete(c.sessions, key)
 	case sessionbroker.SessionLock:
 		if current, ok := c.sessions[key]; ok {
+			// Locking is not input (screens also lock on a timer).
 			current.ActivityState = "locked"
-			current.LastActivityAt = now
 			c.sessions[key] = current
 		}
 	case sessionbroker.SessionUnlock, sessionbroker.SessionSwitch:
 		if current, ok := c.sessions[key]; ok {
 			current.ActivityState = "active"
-			current.LastActivityAt = now
+			current.LastActivityAt = &now
+			current.IdleMinutes = nil
 			c.sessions[key] = current
 		}
 	}

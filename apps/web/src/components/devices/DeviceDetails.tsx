@@ -870,7 +870,7 @@ export default function DeviceDetails({
                 testId="device-stat-user"
               />
               <div className="min-w-0">
-                <DeviceUserIdleStat deviceId={device.id} />
+                <DeviceUserIdleStat deviceId={device.id} deviceStatus={device.status} />
               </div>
             </div>
 

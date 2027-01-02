@@ -95,7 +95,9 @@ sessionsRoutes.put('/:id/sessions', zValidator('json', submitSessionsSchema), as
           seenKeys.add(key);
 
           const loginAt = sanitizeTimestamp(session.loginAt) ?? now;
-          const lastActivityAt = sanitizeTimestamp(session.lastActivityAt) ?? now;
+          // Absent means the agent could not measure it; storing "now" would
+          // make an unmeasured session look freshly used.
+          const lastActivityAt = sanitizeTimestamp(session.lastActivityAt);
           const existing = existingByKey.get(key);
 
           if (!existing) {

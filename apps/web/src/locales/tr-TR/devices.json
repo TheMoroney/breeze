@@ -3038,7 +3038,10 @@
     "active": "Aktif",
     "asOf": "{{time}} itibarıyla",
     "label": "Kullanıcı Boşta",
+    "lastReported": "{{value}}, bildirilme: {{time}}",
     "locked": "Kilitli",
+    "notMeasured": "Ölçülmedi",
+    "offline": "Çevrimdışı",
     "retryAria": "Bekleme durumu yüklenemedi — tekrar deneyin",
     "retryTitle": "Bekleme durumu yüklenemedi — yeniden denemek için tıklayın",
     "unknown": "Bilinmiyor"

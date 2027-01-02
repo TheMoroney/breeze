@@ -3038,7 +3038,10 @@
     "active": "Ativo",
     "asOf": "às {{time}}",
     "label": "Usuário inativo",
+    "lastReported": "{{value}}, informado {{time}}",
     "locked": "Bloqueado",
+    "notMeasured": "Não medido",
+    "offline": "Offline",
     "retryAria": "Não foi possível carregar o status de inatividade — tentar novamente",
     "retryTitle": "Não foi possível carregar o status de inatividade — clique para tentar novamente",
     "unknown": "Desconhecido"

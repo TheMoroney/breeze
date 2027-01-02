@@ -511,6 +511,10 @@ func (c *Client) authorizeCommand(cmdType string) error {
 			return nil
 		}
 		return fmt.Errorf("command %s requires desktop scope", cmdType)
+	case ipc.CommandIdleQuery:
+		if !c.hasScope("run_as_user") && !c.hasScope("desktop") {
+			return fmt.Errorf("command %s requires run_as_user or desktop scope", cmdType)
+		}
 	default:
 		return fmt.Errorf("unsupported command type: %s", cmdType)
 	}
@@ -876,6 +880,8 @@ func (c *Client) handleCommand(env *ipc.Envelope) {
 	// and has no display for DXGI/GDI/SendInput.
 	result := runCommandRecovered(cmd, func() ipc.IPCCommandResult {
 		switch cmd.Type {
+		case ipc.CommandIdleQuery:
+			return idleQueryResult(cmd.CommandID, inputIdle)
 		case tools.CmdTakeScreenshot, tools.CmdComputerAction:
 			return c.executeToolCommand(cmd)
 		case "exec":

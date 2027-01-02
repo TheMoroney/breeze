@@ -123,6 +123,10 @@ func (d *linuxDetector) WatchSessions(ctx context.Context) <-chan SessionEvent {
 					currentMap[s.Session] = s
 				}
 
+				for _, event := range lockEvents(known, currentMap) {
+					ch <- event
+				}
+
 				// Detect new sessions
 				for id, s := range currentMap {
 					if _, exists := known[id]; !exists {

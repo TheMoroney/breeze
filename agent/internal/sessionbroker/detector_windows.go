@@ -230,6 +230,10 @@ func (d *windowsDetector) WatchSessions(ctx context.Context) <-chan SessionEvent
 					currentMap[s.Session] = s
 				}
 
+				for _, event := range lockEvents(known, currentMap) {
+					ch <- event
+				}
+
 				for id, s := range currentMap {
 					if _, exists := known[id]; !exists {
 						ch <- SessionEvent{

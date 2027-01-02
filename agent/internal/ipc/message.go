@@ -383,6 +383,15 @@ type Capabilities struct {
 	CallerVerify bool `json:"callerVerify"`
 }
 
+// CommandIdleQuery is the IPCCommand type that asks a helper how long its
+// session has gone without input. The reply's Result is an IdleQueryResult.
+const CommandIdleQuery = "idle_query"
+
+// IdleQueryResult answers CommandIdleQuery.
+type IdleQueryResult struct {
+	IdleMillis int64 `json:"idleMillis"`
+}
+
 // IPCCommand is a command forwarded from root daemon to user helper.
 type IPCCommand struct {
 	CommandID string          `json:"commandId"`

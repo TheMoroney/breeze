@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Timer } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatTime } from '@/lib/dateTimeFormat';
+import { formatDateTime, formatTime } from '@/lib/dateTimeFormat';
 import { fetchWithAuth } from '../../stores/auth';
 import { useDeviceTimezone } from './deviceTimezone';
 
@@ -17,29 +17,43 @@ export type ActiveSession = {
   updatedAt: string | null;
 };
 
-// The session that best represents "the user at this device": the console
-// session when present, otherwise the least-idle active session. A
-// disconnected session counts only when there is no other: a console session
-// stays behind, disconnected, while its user or another one works over RDP.
+// The session that best represents "the user at this device": the least idle
+// one that is connected and unlocked, with the console winning a tie. Locked
+// sessions count only when none is unlocked, and disconnected ones only when
+// there is no other.
 export function selectIdleSession(sessions: ActiveSession[]): ActiveSession | null {
-  if (sessions.length === 0) return null;
   const connected = sessions.filter((s) => s.activityState !== 'disconnected');
-  const consoleSession = connected.find((s) => s.sessionType === 'console');
-  if (consoleSession) return consoleSession;
-  return [...(connected.length > 0 ? connected : sessions)].sort(
-    (a, b) => (a.idleMinutes ?? Number.POSITIVE_INFINITY) - (b.idleMinutes ?? Number.POSITIVE_INFINITY)
-  )[0];
+  const unlocked = connected.filter((s) => s.activityState !== 'locked');
+  const pool = unlocked.length > 0 ? unlocked : connected.length > 0 ? connected : sessions;
+  const idle = (s: ActiveSession) => s.idleMinutes ?? Number.MAX_SAFE_INTEGER;
+  const consoleFirst = (s: ActiveSession) => (s.sessionType === 'console' ? 0 : 1);
+  return [...pool].sort((a, b) => idle(a) - idle(b) || consoleFirst(a) - consoleFirst(b))[0] ?? null;
+}
+
+function formatDuration(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = Math.floor(totalMinutes % 60);
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  return `${minutes}m`;
 }
 
 export function formatIdle(session: ActiveSession | null, t?: (key: string) => string): string {
   if (!session) return '—';
-  if (session.activityState === 'locked') return t?.('deviceUserIdleStat.locked') ?? 'Locked';
-  if (session.idleMinutes === null || session.idleMinutes === undefined) return '—';
-  if (session.idleMinutes < 1) return t?.('deviceUserIdleStat.active') ?? 'Active';
-  const hours = Math.floor(session.idleMinutes / 60);
-  const minutes = Math.floor(session.idleMinutes % 60);
-  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-  return `${minutes}m`;
+  const idle = session.idleMinutes;
+  if (session.activityState === 'locked') {
+    const locked = t?.('deviceUserIdleStat.locked') ?? 'Locked';
+    return idle !== null && idle !== undefined && idle >= 1 ? `${locked} · ${formatDuration(idle)}` : locked;
+  }
+  if (idle === null || idle === undefined) return t?.('deviceUserIdleStat.notMeasured') ?? 'Not measured';
+  if (idle < 1) return t?.('deviceUserIdleStat.active') ?? 'Active';
+  return formatDuration(idle);
+}
+
+// When the session's values were last reported by the agent.
+export function reportedAt(session: ActiveSession | null, timeZone: string | undefined): string | null {
+  if (!session?.updatedAt) return null;
+  const date = new Date(session.updatedAt);
+  return isNaN(date.getTime()) ? null : formatDateTime(date, { timeZone });
 }
 
 function tooltip(sessions: ActiveSession[], t: (key: string, options?: Record<string, unknown>) => string, timeZone: string | undefined): string | undefined {
@@ -61,11 +75,16 @@ function tooltip(sessions: ActiveSession[], t: (key: string, options?: Record<st
   return lines.join('\n');
 }
 
+// The agent reports sessions every few minutes; re-reading once a minute keeps
+// an open page within a minute of the last report.
+export const IDLE_REFRESH_MS = 60_000;
+
 type DeviceUserIdleStatProps = {
   deviceId: string;
+  deviceStatus?: string;
 };
 
-export default function DeviceUserIdleStat({ deviceId }: DeviceUserIdleStatProps) {
+export default function DeviceUserIdleStat({ deviceId, deviceStatus }: DeviceUserIdleStatProps) {
   const { t } = useTranslation('devices');
   const timezone = useDeviceTimezone();
   const [sessions, setSessions] = useState<ActiveSession[]>([]);
@@ -92,10 +111,21 @@ export default function DeviceUserIdleStat({ deviceId }: DeviceUserIdleStatProps
     const controller = new AbortController();
     setError(false);
     void fetchSessions(controller.signal);
-    return () => controller.abort();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void fetchSessions(controller.signal);
+    }, IDLE_REFRESH_MS);
+    return () => {
+      window.clearInterval(timer);
+      controller.abort();
+    };
   }, [fetchSessions]);
 
   const selected = selectIdleSession(sessions);
+  // An offline device's stored value describes the past, not the user now.
+  const offline = deviceStatus === 'offline' && selected !== null;
+  const value = offline ? t('deviceUserIdleStat.offline') : formatIdle(selected, t);
+  const reported = offline ? reportedAt(selected, timezone) : null;
+  const muted = value === '—' || value === t('deviceUserIdleStat.notMeasured');
 
   return (
     <div className="flex h-full flex-col">
@@ -117,14 +147,14 @@ export default function DeviceUserIdleStat({ deviceId }: DeviceUserIdleStatProps
           —
         </button>
       ) : (
-        <p
-          className={`mt-auto pt-1 text-lg font-semibold ${
-            formatIdle(selected, t) === '—' ? 'text-muted-foreground/60' : ''
-          }`}
-          title={tooltip(sessions, t, timezone)}
-        >
-          {formatIdle(selected, t)}
-        </p>
+        <div className="mt-auto pt-1" title={tooltip(sessions, t, timezone)}>
+          <p className={`text-lg font-semibold ${muted || offline ? 'text-muted-foreground/60' : ''}`}>{value}</p>
+          {reported && (
+            <p className="text-xs text-muted-foreground">
+              {t('deviceUserIdleStat.lastReported', { value: formatIdle(selected, t), time: reported })}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

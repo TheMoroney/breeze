@@ -3038,7 +3038,10 @@
     "active": "Active",
     "asOf": "as of {{time}}",
     "label": "User Idle",
+    "lastReported": "{{value}}, reported {{time}}",
     "locked": "Locked",
+    "notMeasured": "Not measured",
+    "offline": "Offline",
     "retryAria": "Couldn't load idle status — retry",
     "retryTitle": "Couldn't load idle status — click to retry",
     "unknown": "Unknown"

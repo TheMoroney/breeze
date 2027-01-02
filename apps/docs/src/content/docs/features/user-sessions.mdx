@@ -15,7 +15,7 @@ This feature is designed for security auditing, license compliance, and helpdesk
 
 Session data does not have a dedicated console page today; it surfaces in these places:
 
-- **Overview** tab of a device -- **User Idle**, next to **Logged-in User**, reads the device's active sessions and shows the console session's idle time (or the least-idle session if there is no console login). A disconnected session counts only when there is no other. It shows **Active** below one minute and a dash when the idle time is not known. Hover it to see every active session on the device and when the data was last updated.
+- **Overview** tab of a device -- **User Idle**, next to **Logged-in User**, reads the device's active sessions and shows the least idle one that is connected and unlocked (the console session wins a tie). It shows **Active** below one minute, **Locked** with the idle time when every session is locked, **Not measured** when the device cannot measure input, and a dash when nobody is signed in. An offline device shows **Offline** with the last reported value and its date. The value refreshes every minute while the page is open. Hover it to see every active session.
 - **Session choice on an RD Session Host** -- on a device whose Assist lifecycle is on demand, **Connect Desktop** asks you to **Select a session to view**, and **Run script** as the signed-in user offers the sessions to run in. Both lists come directly from the agent, not from the stored history. A disconnected session cannot be viewed, but a script can run in it.
 
 Full session history and the aggregate "experience" metrics (average duration, login performance, idle time across a date range) are available via the API below but are not yet rendered as a console report.
@@ -41,7 +41,7 @@ On Windows a session keeps the type it had when the agent first listed it until 
 |---|---|
 | `active` | The operating system reports the session as active. Read `idleMinutes` for the time since the last input |
 | `idle` | Accepted by the API; the agent reports idle time in `idleMinutes` instead |
-| `locked` | Accepted by the API; the agent does not report a locked session in the stored list |
+| `locked` | The session's screen is locked. `idleMinutes` is the time since the last input, when known |
 | `away` | Any other state, such as a Windows session that is connected with nobody signed in yet |
 | `disconnected` | Session was disconnected but not fully logged out (common with RDP) |
 
@@ -51,7 +51,8 @@ On Windows a session keeps the type it had when the agent first listed it until 
 |---|---|
 | `login` | User logged into the device |
 | `logout` | User logged out of the device |
-| `lock`, `unlock`, `switch` | Accepted by the API; the agent sends only `login` and `logout` |
+| `lock`, `unlock` | Sent by Windows and Linux agents. Breeze publishes no event for them |
+| `switch` | Accepted by the API; the agent does not send it |
 
 ### Session Record Fields
 
@@ -102,7 +103,7 @@ On Windows a session keeps the type it had when the agent first listed it until 
    The agent then does two things:
 
    - A **full refresh** every 5 minutes that lists all sessions again, with their state and idle time. Sessions with empty usernames (e.g., Windows Session 0 / services) are automatically filtered out.
-   - A **watcher** that compares the session list every 5 seconds and records a login for each new session and a logout for each one that is gone.
+   - A **watcher** that compares the session list every 5 seconds and records a login for each new session and a logout for each one that is gone. On Windows and Linux it also records when a session is locked or unlocked.
 
 3. **Session type inference**
 
@@ -297,6 +298,6 @@ The `device_sessions` table has the following indexes for efficient querying:
 
 ### Idle time is empty
 
-- `idleMinutes` is null, and **User Idle** shows a dash, when the device does not measure idle time.
-- Windows and macOS measure it. On Linux it is known only while the desktop environment tells `systemd-logind` that the session is idle, so a headless server never has one.
+- `idleMinutes` is null, and **User Idle** shows **Not measured**, when the device cannot measure idle time.
+- Windows and macOS measure it. On Windows, when the system reports no last input for a console session, the agent asks its helper in that session. On Linux it is known only while the desktop environment tells `systemd-logind` that the session is idle, so a headless server never has one.
 - It is measured every 5 minutes. For a newly started session it is empty until the next measurement.

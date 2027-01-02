@@ -80,6 +80,7 @@ func (d *darwinDetector) ListSessions() ([]DetectedSession, error) {
 		session.IdleFor = time.Duration(idleNs)
 		session.IdleKnown = true
 	}
+	session.Locked, session.LockKnown = consoleScreenLocked()
 
 	return []DetectedSession{session}, nil
 }

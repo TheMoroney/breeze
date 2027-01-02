@@ -8,7 +8,7 @@ import type { Device } from '../devices/deviceTypes';
 import { toRecordDevice, untilNewestRead } from '../devices/deviceRecordRead';
 import { showToast } from '../shared/Toast';
 import { hasNoDefaultTool } from '../remote/connectMenuModel';
-import { selectIdleSession, type ActiveSession } from '../devices/DeviceUserIdleStat';
+import { IDLE_REFRESH_MS, selectIdleSession, type ActiveSession } from '../devices/DeviceUserIdleStat';
 import { loadErrorFromThrown } from '../shared/states/loadError';
 
 /** The GET /devices/:id fields this panel reads (PUBLIC_DEVICE_FIELDS). */
@@ -209,7 +209,11 @@ export function useTicketEndpoint(deviceId: string | null, enabled: boolean): Ti
     if (!readyId) return;
     void readSession();
     void readAlerts();
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void readSession();
+    }, IDLE_REFRESH_MS);
     return () => {
+      window.clearInterval(timer);
       sessionTurn.current += 1;
       alertsTurn.current += 1;
     };

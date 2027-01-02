@@ -3,6 +3,7 @@ package collectors
 import (
 	"context"
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -108,7 +109,7 @@ func TestRefreshSessionsIdleMinutes(t *testing.T) {
 	if alice.IdleMinutes == nil || *alice.IdleMinutes != 23 {
 		t.Fatalf("alice IdleMinutes = %v, want 23", alice.IdleMinutes)
 	}
-	if !alice.LastActivityAt.Equal(now.Add(-23 * time.Minute)) {
+	if alice.LastActivityAt == nil || !alice.LastActivityAt.Equal(now.Add(-23*time.Minute)) {
 		t.Fatalf("alice LastActivityAt = %v, want %v", alice.LastActivityAt, now.Add(-23*time.Minute))
 	}
 
@@ -116,8 +117,8 @@ func TestRefreshSessionsIdleMinutes(t *testing.T) {
 	if bob.IdleMinutes != nil {
 		t.Fatalf("bob IdleMinutes = %v, want nil (unknown)", *bob.IdleMinutes)
 	}
-	if !bob.LastActivityAt.Equal(now) {
-		t.Fatalf("bob LastActivityAt = %v, want %v", bob.LastActivityAt, now)
+	if bob.LastActivityAt != nil {
+		t.Fatalf("bob LastActivityAt = %v, want nil", bob.LastActivityAt)
 	}
 
 	carol := byUser["carol"]
@@ -125,7 +126,7 @@ func TestRefreshSessionsIdleMinutes(t *testing.T) {
 		t.Fatalf("carol IdleMinutes = %v, want 10080 (clamped)", carol.IdleMinutes)
 	}
 	// The clamp bounds the minutes metric only; the timestamp stays honest.
-	if !carol.LastActivityAt.Equal(now.Add(-30 * 24 * time.Hour)) {
+	if carol.LastActivityAt == nil || !carol.LastActivityAt.Equal(now.Add(-30*24*time.Hour)) {
 		t.Fatalf("carol LastActivityAt = %v, want now-30d", carol.LastActivityAt)
 	}
 }
@@ -196,5 +197,40 @@ func TestNonLoginEventsCarryNoPrincipal(t *testing.T) {
 	events := c.DrainEvents(256)
 	if len(events) != 1 || events[0].Principal != nil {
 		t.Fatalf("events=%+v", events)
+	}
+}
+
+func TestRefreshSessionsReportsLockAndProbedIdle(t *testing.T) {
+	now := time.Now()
+	c := NewSessionCollector()
+	c.principalReader = func(string, string, uint32) *SessionPrincipal { return nil }
+	c.types.path = func() string { return filepath.Join(t.TempDir(), sessionTypeFileName) }
+	c.types.bootTime = func() (uint64, error) { return 1, nil }
+	c.detector = &fakeDetector{sessions: []sessionbroker.DetectedSession{
+		{Username: "alice", Session: "1", State: "active", Display: "windows", Locked: true, LockKnown: true},
+		{Username: "bob", Session: "2", State: "disconnected", Display: "windows", Locked: true, LockKnown: true},
+	}}
+	c.SetIdleProbe(func(id string) (time.Duration, bool) {
+		if id != "1" {
+			t.Fatalf("probed session %s, want only the connected console", id)
+		}
+		return 7 * time.Minute, true
+	})
+
+	c.refreshSessions(now)
+	got, err := c.Collect()
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string]UserSession{}
+	for _, s := range got {
+		byName[s.Username] = s
+	}
+	alice, bob := byName["alice"], byName["bob"]
+	if alice.ActivityState != "locked" || alice.IdleMinutes == nil || *alice.IdleMinutes != 7 {
+		t.Fatalf("alice = %+v, want locked with 7 idle minutes", alice)
+	}
+	if bob.ActivityState != "disconnected" || bob.IdleMinutes != nil || bob.LastActivityAt != nil {
+		t.Fatalf("bob = %+v, want disconnected with unknown idle", bob)
 	}
 }

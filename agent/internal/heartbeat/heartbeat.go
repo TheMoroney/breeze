@@ -2983,6 +2983,7 @@ func (h *Heartbeat) Start() {
 		go h.promptHost.Run(promptCtx)
 	}
 	if h.sessionCol != nil {
+		h.sessionCol.SetIdleProbe(h.probeSessionIdle)
 		h.sessionCol.Start(h.stopChan)
 	}
 

@@ -6,7 +6,7 @@ import { formatTimeAgo } from '@/lib/formatTime';
 import { formatDateTime } from '@/lib/dateTimeFormat';
 import { deviceLabelWithHostname } from '@/lib/deviceDisplayLabel';
 import ConnectDesktopButton from '../remote/ConnectDesktopButton';
-import { formatIdle } from '../devices/DeviceUserIdleStat';
+import { formatIdle, reportedAt } from '../devices/DeviceUserIdleStat';
 import DeviceMenu from '../devices/DeviceMenu';
 import ReadFailed from '../shared/ReadFailed';
 import { MissingValue } from '../shared/states/MissingValue';
@@ -190,7 +190,14 @@ export default function TicketEndpointPanel({ deviceId, deviceHostname, orgId, h
                   {session === null
                     ? <span className="text-muted-foreground">…</span>
                     : session.value
-                      ? `${session.value.username} · ${formatIdle(session.value, tDevices)}`
+                      ? `${session.value.username} · ${
+                          status === 'offline'
+                            ? tDevices('deviceUserIdleStat.lastReported', {
+                                value: formatIdle(session.value, tDevices),
+                                time: reportedAt(session.value, undefined) ?? '—',
+                              })
+                            : formatIdle(session.value, tDevices)
+                        }`
                       : !session.failed
                         ? <span className="text-muted-foreground">{t('ticketFocus.endpoint.nobodySignedIn')}</span>
                         : device.lastUser
