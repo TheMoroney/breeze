@@ -125,7 +125,9 @@ export default function DeviceUserIdleStat({ deviceId, deviceStatus }: DeviceUse
   const offline = deviceStatus === 'offline' && selected !== null;
   const value = offline ? t('deviceUserIdleStat.offline') : formatIdle(selected, t);
   const reported = offline ? reportedAt(selected, timezone) : null;
-  const muted = value === '—' || value === t('deviceUserIdleStat.notMeasured');
+  // Decided from the data, not the rendered text, so it holds in every locale.
+  const muted =
+    !offline && (selected === null || (selected.activityState !== 'locked' && selected.idleMinutes == null));
 
   return (
     <div className="flex h-full flex-col">
