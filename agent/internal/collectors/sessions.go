@@ -458,7 +458,7 @@ func (c *SessionCollector) applyEvent(event sessionbroker.SessionEvent, now time
 		if current, ok := c.sessions[key]; ok {
 			current.ActivityState = "active"
 			current.LastActivityAt = &now
-			current.IdleMinutes = nil
+			current.IdleMinutes = new(int) // someone just typed or clicked
 			c.sessions[key] = current
 		}
 	}
