@@ -135,11 +135,12 @@ func (p *Payloads) ConfigState() map[string]any {
 func (p *Payloads) Sessions(now time.Time) map[string]any {
 	uid := uint32(1000)
 	idle := 3
+	lastActivity := now.Add(-3 * time.Minute).UTC()
 	return map[string]any{
 		"sessions": []collectors.UserSession{{
 			Username: "simuser", SessionType: "ssh", SessionID: "1",
 			LoginAt: now.Add(-2 * time.Hour).UTC(), IdleMinutes: &idle, ActivityState: "active",
-			IsActive: true, LastActivityAt: now.Add(-3 * time.Minute).UTC(),
+			IsActive: true, LastActivityAt: &lastActivity,
 			Principal: &collectors.SessionPrincipal{UID: &uid, Username: "simuser"},
 		}},
 		"events":      []collectors.UserSessionEvent{},
